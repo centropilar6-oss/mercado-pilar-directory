@@ -69,14 +69,20 @@
     }
     const q = norm(state.q.trim());
     if (!q) return true;
-    return norm(d.n).includes(q) || norm(d.m).includes(q) || digits(d.p).includes(digits(q));
+    const dq = digits(q);
+    return (
+      norm(d.n).includes(q) ||
+      norm(d.m).includes(q) ||
+      norm(d.c).includes(q) ||
+      (dq.length > 0 && digits(d.p).includes(dq))
+    );
   };
 
   const card = (d) => {
     const t = el("article", "card");
     t.tabIndex = 0;
     t.setAttribute("role", "button");
-    t.setAttribute("aria-label", `${d.n}, ${d.m}. Ver detalle`);
+    t.setAttribute("aria-label", `${d.n}, ${d.m || "Puerto Rico"}. Ver detalles`);
     const tags = d.c
       .split(",")
       .map((s) => s.trim())
@@ -89,14 +95,15 @@
       ${d.a ? `<div class="addr">${esc(d.a)}</div>` : ""}
       ${d.h ? `<div class="hours">${esc(d.h)}</div>` : ""}
       <div class="tel-row">
-        ${d.p ? `<span class="tel">${esc(d.p)}</span>` : `<span class="tel missing">sin teléfono</span>`}
+        ${d.p ? `<span class="tel">${esc(d.p)}</span>` : `<span class="tel missing">Sin teléfono</span>`}
       </div>
       ${tags ? `<div class="card-foot">${tags}</div>` : ""}
       ${d.ig ? `<div class="card-foot"><span class="mini">Instagram</span></div>` : ""}
     `;
-    const open = () => openSheet(d);
+    const open = () => openSheet(d, t);
     t.addEventListener("click", open);
     t.addEventListener("keydown", (e) => {
+      if (e.repeat) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         open();
@@ -169,13 +176,21 @@
 
   /* ---------- sheet ---------- */
   const sheet = $("#sheet");
+  let lastTrigger = null;
   const mapsUrl = (d) =>
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.n} ${d.m} Puerto Rico`)}`;
+  const igUrl = (s) => {
+    const v = (s || "").trim();
+    if (!v) return "";
+    if (/^https?:\/\//i.test(v)) return v;
+    return `https://www.instagram.com/${v.replace(/^@/, "").replace(/^(?:www\.)?instagram\.com\//i, "")}`;
+  };
 
-  function openSheet(d) {
+  function openSheet(d, triggerEl) {
+    lastTrigger = triggerEl || document.activeElement;
     $("#sheetName").textContent = d.n;
     $("#sheetPlace").textContent = [d.m, d.a].filter(Boolean).join(" · ") || "Puerto Rico";
-    $("#sheetPhone").innerHTML = d.p ? `<a href="tel:${digits(d.p)}">${esc(d.p)}</a>` : "sin teléfono";
+    $("#sheetPhone").innerHTML = d.p ? `<a href="tel:${digits(d.p)}">${esc(d.p)}</a>` : "Sin teléfono";
     $("#sheetAddr").textContent = d.a || "—";
     $("#sheetHours").textContent = d.h || "—";
     $("#sheetCats").textContent = d.c || "—";
@@ -187,23 +202,39 @@
         Object.assign(el("a", "btn primary", "Llamar"), { href: `tel:${digits(d.p)}` })
       );
     actions.appendChild(
-      Object.assign(el("a", "btn", "Cómo llegar"), { href: mapsUrl(d), target: "_blank", rel: "noopener" })
+      Object.assign(el("a", "btn", "Cómo llegar"), { href: mapsUrl(d), target: "_blank", rel: "noopener noreferrer" })
     );
-    if (d.ig)
+    const ig = igUrl(d.ig);
+    if (ig)
       actions.appendChild(
-        Object.assign(el("a", "btn", "Instagram"), { href: d.ig, target: "_blank", rel: "noopener" })
+        Object.assign(el("a", "btn", "Instagram"), { href: ig, target: "_blank", rel: "noopener noreferrer" })
       );
     if (d.p) {
       const copy = el("button", "btn", "Copiar teléfono");
       copy.type = "button";
       copy.addEventListener("click", async () => {
+        let ok = false;
         try {
-          await navigator.clipboard.writeText(d.p);
-          copy.textContent = "Copiado ✓";
-          setTimeout(() => (copy.textContent = "Copiar teléfono"), 1600);
-        } catch {
-          copy.textContent = "No se pudo copiar";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(d.p);
+            ok = true;
+          }
+        } catch {}
+        if (!ok) {
+          try {
+            const ta = document.createElement("textarea");
+            ta.value = d.p;
+            ta.setAttribute("readonly", "");
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            sheet.appendChild(ta);
+            ta.select();
+            ok = document.execCommand("copy");
+            ta.remove();
+          } catch {}
         }
+        copy.textContent = ok ? "Copiado ✓" : "No se pudo copiar";
+        setTimeout(() => (copy.textContent = "Copiar teléfono"), 1600);
       });
       actions.appendChild(copy);
     }
@@ -214,6 +245,12 @@
   $("#sheetClose").addEventListener("click", () => sheet.close());
   sheet.addEventListener("click", (e) => {
     if (e.target === sheet) sheet.close();
+  });
+  sheet.addEventListener("close", () => {
+    if (lastTrigger && typeof lastTrigger.focus === "function" && lastTrigger.isConnected) {
+      lastTrigger.focus();
+    }
+    lastTrigger = null;
   });
 
   /* ---------- listeners ---------- */

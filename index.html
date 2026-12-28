@@ -11,7 +11,7 @@
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="#top" aria-label="Pilar, inicio">
+    <a class="brand" href="#top" aria-label="Mercado Pilar, inicio">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="#f6f1e7" stroke-width="1.6" stroke-linecap="round">
           <path d="M6 21V5.5A2.5 2.5 0 0 1 8.5 3h4A2.5 2.5 0 0 1 15 5.5V21"/>
@@ -59,19 +59,19 @@
           <option value="phone">Primero los que tienen teléfono</option>
         </select>
         <label class="toggle">
-          <input type="checkbox" id="telOnly"> solo con teléfono
+          <input type="checkbox" id="telOnly"> Solo con teléfono
         </label>
       </div>
-      <div class="chips" id="cats" aria-label="Filtrar por categoría"></div>
+      <div class="chips" id="cats" role="group" aria-label="Filtrar por categoría"></div>
     </div>
   </div>
 
   <div class="wrap">
     <div class="result-line">
-      <div id="resultCount">Cargando…</div>
-      <button class="link-btn" id="reset" hidden>Limpiar filtros</button>
+      <div id="resultCount" role="status" aria-live="polite" aria-atomic="true">Cargando…</div>
+      <button class="link-btn" id="reset" type="button" hidden>Limpiar filtros</button>
     </div>
-    <div id="results" aria-live="polite"></div>
+    <div id="results"></div>
   </div>
 </main>
 
@@ -95,7 +95,7 @@
 
 <dialog class="sheet" id="sheet" aria-labelledby="sheetName">
   <div class="sheet-inner">
-    <button class="sheet-close" id="sheetClose" aria-label="Cerrar">×</button>
+    <button class="sheet-close" id="sheetClose" type="button" aria-label="Cerrar">×</button>
     <h2 id="sheetName">—</h2>
     <div class="sub" id="sheetPlace">—</div>
     <dl>
