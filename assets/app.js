@@ -31,6 +31,11 @@
   $("#statTotal").textContent = DATA.length;
   $("#statMunis").textContent = munis.length;
   $("#statPhones").textContent = withPhone;
+  // Header note stays in sync with the data (never a hard-coded count)
+  const hT = $("#headerTotal");
+  const hM = $("#headerMunis");
+  if (hT) hT.textContent = `${DATA.length} ${DATA.length === 1 ? "vivero" : "viveros"}`;
+  if (hM) hM.textContent = munis.length;
 
   /* ---------- municipio select ---------- */
   const muniSel = $("#muni");
